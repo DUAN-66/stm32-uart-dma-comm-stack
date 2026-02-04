@@ -1,0 +1,63 @@
+#include "stm32f10x.h"
+#include "Delay.h"
+#include "OLED.h"
+#include "AD.h"
+#include "Serial.h"
+#include "Timer.h"
+#include "Alarm.h"
+
+/* 供 Serial.c extern 使用 */
+uint16_t ADValue = 0;
+float Voltage = 0.0f;
+
+int main(void)
+{
+    OLED_Init();
+    AD_Init();
+    Serial_Init();
+    Timer_Init();
+    Alarm_Init();
+
+    OLED_Clear();
+    OLED_ShowString(1, 1, "Env Monitor");
+
+    /* 上电提示（可选，不影响产品化） */
+    Serial_SendString("System Init OK\r\n");
+
+    while (1)
+    {
+        if (Timer_GetFlag_1ms())
+        {
+            Timer_Task_1ms();
+            Alarm_Task_1ms();
+        }
+
+        if (Timer_GetFlag_Sample())
+        {
+            ADValue = AD_GetValue();
+            Voltage = (float)ADValue * 3.3f / 4095.0f;
+
+            uint16_t v_mV = (uint16_t)(Voltage * 1000.0f);
+            Alarm_UpdateByVoltage_mV(v_mV);
+
+            OLED_ShowString(1, 1, "AD:");
+            OLED_ShowNum(1, 4, ADValue, 4);
+
+            OLED_ShowString(2, 1, "V:");
+            OLED_ShowNum(2, 3, (uint16_t)Voltage, 1);
+            OLED_ShowChar(2, 4, '.');
+            OLED_ShowNum(2, 5, (uint16_t)(Voltage * 1000) % 1000, 3);
+
+            OLED_ShowString(3, 1, "T=");
+            OLED_ShowNum(3, 3, Timer_GetSamplePeriod(), 4);
+            OLED_ShowString(3, 7, "ms");
+
+            if (Alarm_GetState() == SYS_ALARM)
+                OLED_ShowString(4, 1, "STATE:ALARM ");
+            else
+                OLED_ShowString(4, 1, "STATE:NORMAL");
+        }
+
+        Serial_Task();
+    }
+}
