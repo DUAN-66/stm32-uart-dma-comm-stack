@@ -1,0 +1,26 @@
+# Keil build output
+Objects/
+Listings/
+*.axf
+*.hex
+*.bin
+*.map
+*.lst
+*.o
+*.d
+*.crf
+*.dep
+*.iex
+*.htm
+
+# Keil user settings
+*.uvoptx
+*.uvgui.*
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Python cache
+__pycache__/
+*.pyc
